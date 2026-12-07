@@ -262,7 +262,10 @@ function CheckYourAnswers() {
 
     // replace map with google maps link
     if (formData.address && formData.address.value[0][1].indexOf('www.google.com') !== -1) {
-      document.getElementById('answerMapDiv').replaceWith(formData.address.value[0][1]);
+      const mapDiv = document.getElementById('answerMapDiv');
+      if (mapDiv) {
+        mapDiv.replaceWith(formData.address.value[0][1]);
+      }
     }
     // remove change button
     const editedText = checkAnswersEl.outerHTML.replaceAll(
