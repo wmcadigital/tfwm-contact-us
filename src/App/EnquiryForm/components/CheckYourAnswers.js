@@ -210,6 +210,7 @@ function CheckYourAnswers() {
   const params = window.location.hash.slice(2);
   const formToLoad = formId || params;
   const [errorMsg, setErrorMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const isMounted = useRef(false);
 
   useEffect(() => {
@@ -340,6 +341,7 @@ function CheckYourAnswers() {
     if (findCheckedBoxes.length < checkboxes.length) {
       setErrorMsg(`Please select ${params === 'step-update-DD' ? 'all' : 'both'}  options`);
     } else {
+      setIsLoading(true);
       let success;
       try {
         success = await sendEmailHandler();
@@ -348,10 +350,15 @@ function CheckYourAnswers() {
         console.error('Unable to prepare the form for sending:', error);
         if (isMounted.current) {
           setErrorMsg('Sorry, there was a problem sending your form. Please try again.');
+          setIsLoading(false);
         }
         return;
       }
-      if (!isMounted.current) return;
+      if (!isMounted.current) {
+        setIsLoading(false);
+        return;
+      }
+      setIsLoading(false);
       if (success) {
         formDispatch({
           type: 'CHANGE-PAGE',
@@ -626,11 +633,27 @@ function CheckYourAnswers() {
           </div>
         </div>
         {errorMsg && <span className="wmnds-fe-error-message">{errorMsg}</span>}
-        <button className="wmnds-btn wmnds-btn--start" type="button" onClick={checkboxHandler}>
-          Accept and send
-          <svg className="wmnds-btn__icon wmnds-btn__icon--right ">
-            <use xlinkHref="#wmnds-general-chevron-right" href="#wmnds-general-chevron-right" />
-          </svg>
+        <button
+          className="wmnds-btn wmnds-btn--start"
+          type="button"
+          onClick={checkboxHandler}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              Accept and send
+              <div className="wmnds-loader wmnds-loader--btn wmnds-btn__icon wmnds-btn__icon--right" role="alert" aria-live="assertive">
+                <p className="wmnds-loader__content">Content is loading...</p>
+              </div>
+            </>
+          ) : (
+            <>
+              Accept and send
+              <svg className="wmnds-btn__icon wmnds-btn__icon--right ">
+                <use xlinkHref="#wmnds-general-chevron-right" href="#wmnds-general-chevron-right" />
+              </svg>
+            </>
+          )}
         </button>
       </div>
     </div>
