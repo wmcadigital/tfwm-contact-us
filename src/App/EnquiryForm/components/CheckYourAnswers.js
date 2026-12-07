@@ -642,7 +642,11 @@ function CheckYourAnswers() {
           {isLoading ? (
             <>
               Accept and send
-              <div className="wmnds-loader wmnds-loader--btn wmnds-btn__icon wmnds-btn__icon--right" role="alert" aria-live="assertive">
+              <div
+                className="wmnds-loader wmnds-loader--btn wmnds-btn__icon wmnds-btn__icon--right"
+                role="alert"
+                aria-live="assertive"
+              >
                 <p className="wmnds-loader__content">Content is loading...</p>
               </div>
             </>
