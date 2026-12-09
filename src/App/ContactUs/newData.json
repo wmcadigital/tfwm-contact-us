@@ -1954,7 +1954,7 @@
               "errorMsg": "Please select a bus company",
               "required": true,
               "id": "1",
-              "name": "date",
+              "name": "busCompany",
               "options": [
                 "Arriva Midlands",
                 "Banga Buses",
