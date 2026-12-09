@@ -285,26 +285,6 @@ function CheckYourAnswers() {
       fileData = [{ name: file.name, type: file.type, content: base64File.split('base64,')[1] }];
     }
     if (!isMounted.current) return false;
-    const answerObject = {};
-    const dataMap = formData;
-    delete dataMap.file;
-    const extract = Object.keys(formData).map((key) => {
-      let sectionTitle = '';
-      sectionTitle = formData[key].answerTitle;
-      const sectionValues =
-        formData[key].value.length < 2
-          ? formData[key].value[0][1]
-          : `${formData[key].value[0][1]} ${formData[key].value[1][1]}`;
-      formData[key].value.map((i) => {
-        return i;
-      });
-      let sectionValuesEdited = sectionValues.toString();
-      if (sectionValuesEdited.includes('Yes')) {
-        sectionValuesEdited = sectionValuesEdited.substring(4);
-      }
-      answerObject[sectionTitle] = sectionValuesEdited;
-      return answerObject;
-    });
 
     let response;
     // console.log(emailIndex);
@@ -355,7 +335,6 @@ function CheckYourAnswers() {
         return;
       }
       if (!isMounted.current) {
-        setIsLoading(false);
         return;
       }
       setIsLoading(false);

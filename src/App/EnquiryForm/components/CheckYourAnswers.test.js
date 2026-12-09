@@ -102,6 +102,38 @@ test('shows submission errors while the page is open', async () => {
   );
 });
 
+test('preserves the attachment and sends it again after a failed submission', async () => {
+  global.fetch = jest
+    .fn()
+    .mockResolvedValueOnce({ status: 500 })
+    .mockResolvedValueOnce({ status: 200 });
+  const file = new File(['foo'], 'file.pdf', { type: 'application/pdf' });
+  const formData = {
+    file: { answerTitle: 'Supporting documents', value: [['file', [file]]] },
+  };
+  const dispatch = jest.fn();
+  renderAnswers(dispatch, formData);
+
+  sendForm();
+  await screen.findByText('Sorry, there was a problem sending your form. Please try again.');
+  expect(formData.file.value[0][1][0]).toBe(file);
+  expect(screen.getByText('file.pdf')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText('Accept and send'));
+  await waitFor(() =>
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'CHANGE-PAGE',
+      payload: { page: 'SUCCESS', stepNum: 0 },
+    })
+  );
+  expect(global.fetch).toHaveBeenCalledTimes(2);
+  global.fetch.mock.calls.forEach(([, request]) => {
+    expect(JSON.parse(request.body).files).toEqual([
+      { name: 'file.pdf', type: 'application/pdf', content: 'Zm9v' },
+    ]);
+  });
+});
+
 test('does not send a request if the page closes while an attachment is being read', async () => {
   let reader;
   global.FileReader = jest.fn().mockImplementation(() => {

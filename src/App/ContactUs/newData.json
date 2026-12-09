@@ -1908,7 +1908,7 @@
                 {
                   "name": "area-or-town",
                   "required": true,
-                  "label": "Town or area *",
+                  "label": "Town or area",
                   "label2": "For example, Halesowen",
                   "type": "text",
                   "errorMsg": "Enter a valid area or town"
@@ -1916,7 +1916,7 @@
                 {
                   "name": "street",
                   "required": true,
-                  "label": "Street name *",
+                  "label": "Street name",
                   "type": "text",
                   "errorMsg": "Enter a valid street name"
                 },
@@ -1954,7 +1954,7 @@
               "errorMsg": "Please select a bus company",
               "required": true,
               "id": "1",
-              "name": "date",
+              "name": "busCompany",
               "options": [
                 "Arriva Midlands",
                 "Banga Buses",
@@ -2157,7 +2157,7 @@
                 {
                   "name": "area-or-town",
                   "required": true,
-                  "label": "Town or area *",
+                  "label": "Town or area",
                   "label2": "For example, Halesowen",
                   "type": "text",
                   "errorMsg": "Enter a valid area or town"
