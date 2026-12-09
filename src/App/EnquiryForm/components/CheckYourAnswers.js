@@ -259,23 +259,6 @@ function CheckYourAnswers() {
     });
 
   const sendEmailHandler = async () => {
-    const checkAnswersEl = document.getElementById('answers-container');
-
-    // replace map with google maps link
-    if (formData.address && formData.address.value[0][1].indexOf('www.google.com') !== -1) {
-      const mapDiv = document.getElementById('answerMapDiv');
-      if (mapDiv) {
-        mapDiv.replaceWith(formData.address.value[0][1]);
-      }
-    }
-    // remove change button
-    const editedText = checkAnswersEl.outerHTML.replaceAll(
-      '<td data-header="Header 2" style="vertical-align: top; width: 70px; text-align: right;"><button type="button" class="wmnds-btn wmnds-btn--link">Change</button></td>',
-      ''
-    );
-
-    // const base64Content = editedText && btoa(unescape(encodeURIComponent(editedText)));
-    const base64Content = normalizedDataToBase64(normalizedFormData);
     const file = formData.file ? formData.file.value[0][1][0] : undefined;
     let base64File;
     let fileData;
@@ -375,6 +358,10 @@ function CheckYourAnswers() {
 
     return coords;
   };
+  const isMapLocation = (value) =>
+    ['mapPoint', 'postcode'].includes(value[0][0]) &&
+    typeof value[0][1] === 'string' &&
+    value[0][1].includes('query=');
   const groupBySection = Object.values(formData).reduce(
     (groups, item) => ({
       ...groups,
@@ -456,9 +443,9 @@ function CheckYourAnswers() {
                             {data.value[0][1]} {data.value[1][1]}
                           </>
                         )}
-                        {data.value[0][0] === 'postcode' && (
+                        {isMapLocation(data.value) && (
                           <>
-                            {data.value[1][1]}
+                            {data.value[1]?.[1]}
                             <br />
 
                             <GetMap
@@ -472,7 +459,7 @@ function CheckYourAnswers() {
                           data.answerTitle !== 'Supporting documents' &&
                           data.answerTitle !== 'Contact preference' &&
                           data.answerTitle !== 'What was the date and time of the issue?' &&
-                          data.value[0][0] !== 'postcode' && (
+                          !isMapLocation(data.value) && (
                             <>
                               {data.value.map((value) => (
                                 <React.Fragment key={value[0]}>
@@ -642,7 +629,11 @@ function CheckYourAnswers() {
           {isLoading ? (
             <>
               Accept and send
-              <div className="wmnds-loader wmnds-loader--btn wmnds-btn__icon wmnds-btn__icon--right" role="alert" aria-live="assertive">
+              <div
+                className="wmnds-loader wmnds-loader--btn wmnds-btn__icon wmnds-btn__icon--right"
+                role="alert"
+                aria-live="assertive"
+              >
                 <p className="wmnds-loader__content">Content is loading...</p>
               </div>
             </>
