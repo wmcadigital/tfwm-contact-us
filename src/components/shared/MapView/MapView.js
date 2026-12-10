@@ -236,7 +236,7 @@ const MapViewContent = ({
     view.ui.move(['zoom'], 'top-right');
     view.ui.move(['attribution'], 'bottom');
     view.ui.add(locateBtn, { position: 'top-right' });
-  }, []);
+  }, [initialAddress, initialMapPoint, mapLocation, onMapLocationChange]);
 
   return (
     <>

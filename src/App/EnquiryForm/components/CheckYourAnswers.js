@@ -304,6 +304,7 @@ function CheckYourAnswers() {
     };
 
     if (process.env.REACT_APP_EMAIL_API_DRY_RUN === 'true') {
+      // eslint-disable-next-line no-console
       console.log('Email API dry run; request not sent:', emailPayload);
       return true;
     }
