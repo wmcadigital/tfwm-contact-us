@@ -31,11 +31,18 @@ jest.mock('../../ContactUs/newData.json', () => ({
 }));
 
 jest.mock('../../../components/shared/Address/Address', () => {
-  const ReactModule = require('react');
+  const ReactModule = jest.requireActual('react');
 
   return {
     __esModule: true,
-    default: ({ register, errors, name, allowMapView, mapViewMode, onMapViewModeChange }) => {
+    default: function MockAddress({
+      register,
+      errors,
+      name,
+      allowMapView,
+      mapViewMode,
+      onMapViewModeChange,
+    }) {
       const [mapView, setMapView] = ReactModule.useState(mapViewMode || false);
       const makeInput = (inputName) =>
         ReactModule.createElement('input', {
@@ -100,9 +107,7 @@ test('does not continue when neither an address nor map point is provided', () =
   fireEvent.click(screen.getByText('Continue'));
 
   expect(screen.getByText('Enter an address or add a point on the map.')).toBeInTheDocument();
-  expect(dispatch).not.toHaveBeenCalledWith(
-    expect.objectContaining({ type: 'CHANGE-PAGE' })
-  );
+  expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'CHANGE-PAGE' }));
 });
 
 test('stores map view mode in the shared form state', async () => {
