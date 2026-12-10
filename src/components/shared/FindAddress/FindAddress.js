@@ -16,6 +16,10 @@ const FindAddress = ({
   unregister,
   allowMapView,
   setValue,
+  mapViewMode,
+  mapLocation,
+  onMapViewModeChange,
+  onMapLocationChange,
 }) => {
   const [hasError, setHasError] = useState(errors.includes(name));
   const [postcode, setPostcode] = useState(undefined);
@@ -304,6 +308,10 @@ const FindAddress = ({
             errors={errors}
             inputs={populatedInputs}
             unregister={unregister}
+            mapViewMode={mapViewMode}
+            mapLocation={mapLocation}
+            onMapViewModeChange={onMapViewModeChange}
+            onMapLocationChange={onMapLocationChange}
           />
         </>
       )}

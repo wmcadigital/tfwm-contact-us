@@ -24,6 +24,8 @@ export const FormProvider = (props) => {
     formId: '',
     pageType: '',
     formComponents: [],
+    mapViewModes: {},
+    mapLocations: {},
   };
   const ContactUsReducer = (state, action) => {
     switch (action.type) {
@@ -80,6 +82,24 @@ export const FormProvider = (props) => {
         return {
           ...state,
           formComponents: action.payload.formComponents,
+        };
+      }
+      case 'SET-MAP-VIEW': {
+        return {
+          ...state,
+          mapViewModes: {
+            ...state.mapViewModes,
+            [action.payload.name]: action.payload.mapView,
+          },
+        };
+      }
+      case 'SET-MAP-LOCATION': {
+        return {
+          ...state,
+          mapLocations: {
+            ...state.mapLocations,
+            [action.payload.name]: action.payload.location,
+          },
         };
       }
       case 'NEXT': {
