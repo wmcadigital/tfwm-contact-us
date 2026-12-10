@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect } from 'react';
 
 import MapView from '@arcgis/core/views/MapView';
 import Map from '@arcgis/core/Map';
+import Extent from '@arcgis/core/geometry/Extent';
 
 import Basemap from '@arcgis/core/Basemap';
 import VectorTileLayer from '@arcgis/core/layers/VectorTileLayer';
@@ -13,6 +14,15 @@ import Search from '@arcgis/core/widgets/Search';
 
 // import watchUtils from '@arcgis/core/core/watchUtils';
 const watchUtils = require('@arcgis/core/core/watchUtils');
+
+// Extent of the seven WMCA local authorities from TfWM's ONS boundary dataset.
+const westMidlandsSearchExtent = new Extent({
+  xmin: -2.20582929070029,
+  ymin: 52.346143072298,
+  xmax: -1.4194393956622,
+  ymax: 52.6623785851729,
+  spatialReference: { wkid: 4326 },
+});
 
 const MapViewContent = () => {
   useEffect(() => {
@@ -49,6 +59,14 @@ const MapViewContent = () => {
     const searchWidget = new Search({
       view,
       container: 'searchWidget',
+      includeDefaultSources: ({ defaultSources }) => {
+        defaultSources.forEach((source) => {
+          const locatorSource = source;
+          locatorSource.countryCode = 'GB';
+          locatorSource.filter = { geometry: westMidlandsSearchExtent };
+        });
+        return defaultSources;
+      },
     });
     const searchButton = document.getElementById('search-button');
     const hideSearchButton = document.getElementById('hide-search-button');

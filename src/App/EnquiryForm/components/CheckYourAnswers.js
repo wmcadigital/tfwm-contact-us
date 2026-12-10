@@ -186,7 +186,9 @@ function CheckYourAnswers() {
         // so the API receives e.g. firstName, not ccFirstName.
         const cleanSubKey = subKey.replace(/^CC-/i, '');
 
-        const prop = toCamel(cleanSubKey) || toCamel(item.answerTitle || key);
+        const prop = /^mappoint$/i.test(cleanSubKey)
+          ? 'mapPoint'
+          : toCamel(cleanSubKey) || toCamel(item.answerTitle || key);
 
         if (acc[prop]) {
           if (Array.isArray(acc[prop])) acc[prop].push(val);
@@ -289,6 +291,23 @@ function CheckYourAnswers() {
       return answerObject;
     });
 
+    const emailPayload = {
+      to: emailIndex,
+      subject: emailHeader,
+      body: '{"M":"j"}',
+      bodyHtml: normalizedFormData2,
+      from: 'donoreply@tfwm.org.uk',
+      files: file ? fileData : [],
+      displayName: formData.name
+        ? `${formData.name.value[0][1]} ${formData.name.value[1][1]}`
+        : 'No Name',
+    };
+
+    if (process.env.REACT_APP_EMAIL_API_DRY_RUN === 'true') {
+      console.log('Email API dry run; request not sent:', emailPayload);
+      return true;
+    }
+
     let response;
     // console.log(emailIndex);
     try {
@@ -298,17 +317,7 @@ function CheckYourAnswers() {
           'Content-Type': 'application/json',
           'x-functions-key': process.env.REACT_APP_EMAIL_API_KEY,
         },
-        body: JSON.stringify({
-          to: emailIndex,
-          subject: emailHeader,
-          body: '{"M":"j"}',
-          bodyHtml: normalizedFormData2,
-          from: 'donoreply@tfwm.org.uk',
-          files: file ? fileData : [],
-          displayName: formData.name
-            ? `${formData.name.value[0][1]} ${formData.name.value[1][1]}`
-            : 'No Name',
-        }),
+        body: JSON.stringify(emailPayload),
       });
     } catch (e) {
       return false;

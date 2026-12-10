@@ -10,14 +10,22 @@ jest.mock('../../ContactUs/newData.json', () => ({
 }));
 
 const originalFetch = global.fetch;
+const originalEmailApiDryRun = process.env.REACT_APP_EMAIL_API_DRY_RUN;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=52.48,-1.89';
 
 beforeEach(() => {
+  process.env.REACT_APP_EMAIL_API_DRY_RUN = 'false';
   GetMap.mockImplementation(() => <div id="answerMapDiv" />);
 });
 
 afterEach(() => {
   global.fetch = originalFetch;
+  if (originalEmailApiDryRun === undefined) {
+    delete process.env.REACT_APP_EMAIL_API_DRY_RUN;
+  } else {
+    process.env.REACT_APP_EMAIL_API_DRY_RUN = originalEmailApiDryRun;
+  }
+  jest.restoreAllMocks();
 });
 
 const renderAnswers = (fieldName, dispatch, location = mapUrl) =>
@@ -29,7 +37,10 @@ const renderAnswers = (fieldName, dispatch, location = mapUrl) =>
             address: {
               answerTitle: 'Where did the issue happen?',
               section: 'Your enquiry',
-              value: [[fieldName, location], ['address', 'Birmingham']],
+              value: [
+                [fieldName, location],
+                ['address', 'Birmingham'],
+              ],
             },
           },
           formId: 'test-form',
@@ -70,9 +81,9 @@ test.each(['mapPoint', 'postcode'])(
     expect(container.querySelector('#answerMapDiv')).toBe(map);
     expect(global.fetch).toHaveBeenCalledTimes(2);
     global.fetch.mock.calls.forEach(([, request]) => {
-      expect(JSON.parse(atob(JSON.parse(request.body).bodyHtml))[fieldName.toLowerCase()]).toBe(
-        mapUrl
-      );
+      const payload = JSON.parse(atob(JSON.parse(request.body).bodyHtml));
+      expect(payload[fieldName]).toBe(mapUrl);
+      if (fieldName === 'mapPoint') expect(payload).not.toHaveProperty('postcode');
     });
   }
 );
@@ -87,9 +98,38 @@ test('submits the location if the map element is unavailable', async () => {
   fireEvent.click(screen.getByLabelText(/privacy policy/i));
   fireEvent.click(screen.getByText('Accept and send'));
   await waitFor(() => expect(dispatch).toHaveBeenCalled());
-  expect(JSON.parse(atob(JSON.parse(global.fetch.mock.calls[0][1].body).bodyHtml)).mappoint).toBe(
+  expect(JSON.parse(atob(JSON.parse(global.fetch.mock.calls[0][1].body).bodyHtml)).mapPoint).toBe(
     mapUrl
   );
+});
+
+test('logs the email payload without calling the API in dry-run mode', async () => {
+  process.env.REACT_APP_EMAIL_API_DRY_RUN = 'true';
+  global.fetch = jest.fn();
+  const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
+  const dispatch = jest.fn();
+  renderAnswers('mapPoint', dispatch);
+
+  fireEvent.click(screen.getByLabelText(/terms and conditions/i));
+  fireEvent.click(screen.getByLabelText(/privacy policy/i));
+  fireEvent.click(screen.getByText('Accept and send'));
+
+  await waitFor(() =>
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'CHANGE-PAGE',
+      payload: { page: 'SUCCESS', stepNum: 0 },
+    })
+  );
+  expect(global.fetch).not.toHaveBeenCalled();
+  expect(consoleLog).toHaveBeenCalledWith(
+    'Email API dry run; request not sent:',
+    expect.objectContaining({
+      bodyHtml: expect.any(String),
+      to: 3,
+    })
+  );
+  const loggedPayload = consoleLog.mock.calls[0][1];
+  expect(JSON.parse(atob(loggedPayload.bodyHtml)).mapPoint).toBe(mapUrl);
 });
 
 test('displays an ordinary postcode as text rather than a map', () => {

@@ -60,7 +60,8 @@ const Address = ({
             <div>
               <ul>
                 <li>
-                  Find the location by searching for a place or postcode, or using your location.
+                  Find the location by searching for a place or postcode in the West Midlands
+                  Combined Authority area, or using your location.
                 </li>
                 <li>
                   Click on the Add point button. Click on the map where you want the point to
