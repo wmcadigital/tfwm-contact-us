@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 
 import MapView from '@arcgis/core/views/MapView';
@@ -46,9 +46,20 @@ const MapViewContent = ({
   mapLocation,
   onMapLocationChange = () => {},
 }) => {
+  const initialValues = useRef({ initialMapPoint, initialAddress, mapLocation });
+  const locationChangeHandler = useRef(onMapLocationChange);
+
   useEffect(() => {
-    const initialPoint = getMapPointCoordinates(initialMapPoint);
-    const initialLocation = initialPoint || (isValidLocation(mapLocation) ? mapLocation : null);
+    locationChangeHandler.current = onMapLocationChange;
+  }, [onMapLocationChange]);
+
+  useEffect(() => {
+    const initialPoint = getMapPointCoordinates(initialValues.current.initialMapPoint);
+    const initialLocation =
+      initialPoint ||
+      (isValidLocation(initialValues.current.mapLocation)
+        ? initialValues.current.mapLocation
+        : null);
     const graphicsLayer = new GraphicsLayer();
 
     const basemap = new Basemap({
@@ -84,7 +95,7 @@ const MapViewContent = ({
     const searchWidget = new Search({
       view,
       container: 'searchWidget',
-      searchTerm: initialAddress,
+      searchTerm: initialValues.current.initialAddress,
       includeDefaultSources: ({ defaultSources }) => {
         defaultSources.forEach((source) => {
           const locatorSource = source;
@@ -101,12 +112,21 @@ const MapViewContent = ({
       document.querySelector('.searchAddress').value = event.result.name;
       const resultGeometry = event.result.feature.geometry;
       const geographicPoint = webMercatorUtils.project(resultGeometry, { wkid: 4326 });
-      onMapLocationChange({
+      locationChangeHandler.current({
         latitude: geographicPoint.latitude,
         longitude: geographicPoint.longitude,
       });
     });
+    let disposed = false;
+    const addPoint = () => sketchVM.create('point');
+    const removePoint = () => {
+      graphicsLayer.removeAll();
+      document.querySelector('.mapPoint').value = '';
+      addPointButton.style.display = 'inline';
+      removePointButton.style.display = 'none';
+    };
     view.when(() => {
+      if (disposed) return;
       // Create a new instance of sketchViewModel
       const pointSymbol = {
         type: 'simple-marker',
@@ -142,20 +162,8 @@ const MapViewContent = ({
       // show add point button
       const addBtn = document.querySelector('#addPoint');
       if (!initialPoint) addBtn.style.display = 'inline';
-      addPointButton.addEventListener('click', (evt) => {
-        sketchVM.create('point');
-      });
-      removePointButton.addEventListener('click', (evt) => {
-        // remove point from map
-        graphicsLayer.removeAll();
-        document.querySelector('.mapPoint').value = '';
-        // remove add point button once it's been added
-        const addPointBtn = document.querySelector('#addPoint');
-        addPointBtn.style.display = 'inline';
-        // add remove point button
-        const removePointBtn = document.querySelector('#removePoint');
-        removePointBtn.style.display = 'none';
-      });
+      addPointButton.addEventListener('click', addPoint);
+      removePointButton.addEventListener('click', removePoint);
       // new point
       sketchVM.on('create', (event) => {
         if (event.state === 'complete') {
@@ -205,7 +213,15 @@ const MapViewContent = ({
       });
     });
     // Hide the loading indicator when the view stops updating
-    watchUtils.whenFalse(view, 'updating', function handleViewUpdate() {
+    let observedSearchInput;
+    const handleSearchInputChange = () => {
+      searchButton.style.display = 'none';
+      hideSearchButton.style.display = 'inline';
+
+      const searchList = document.querySelector('.esri-menu__list');
+      searchList?.classList.add('wmnds-autocomplete-suggestions');
+    };
+    const updateHandle = watchUtils.whenFalse(view, 'updating', function handleViewUpdate() {
       // search input style
       const searchContainer = document.querySelector('.esri-search__input-container');
       const searchInput = document.querySelector('#searchWidget-input');
@@ -218,25 +234,35 @@ const MapViewContent = ({
       //   'beforebegin',
       //   '<svg className="wmnds-autocomplete__icon"><use xlink:href="#wmnds-general-search" href="#wmnds-general-search"></use></svg>'
       // );
-      const selectElement = document.querySelector('#searchWidget-input');
-      selectElement?.addEventListener('change', (event) => {
-        searchButton.style.display = 'none';
-        hideSearchButton.style.display = 'inline';
-
-        const searchList = document?.querySelector('.esri-menu__list');
-        searchList?.classList.add('wmnds-autocomplete-suggestions');
-      });
+      if (searchInput !== observedSearchInput) {
+        observedSearchInput?.removeEventListener('change', handleSearchInputChange);
+        searchInput?.addEventListener('change', handleSearchInputChange);
+        observedSearchInput = searchInput;
+      }
     });
-    hideSearchButton.addEventListener('click', () => {
+    const clearSearch = () => {
       searchWidget.clear();
       searchButton.style.display = 'inline';
       hideSearchButton.style.display = 'none';
-    });
+    };
+    hideSearchButton.addEventListener('click', clearSearch);
     // Move ui elements into the right position
     view.ui.move(['zoom'], 'top-right');
     view.ui.move(['attribution'], 'bottom');
     view.ui.add(locateBtn, { position: 'top-right' });
-  }, [initialAddress, initialMapPoint, mapLocation, onMapLocationChange]);
+    return () => {
+      disposed = true;
+      addPointButton.removeEventListener('click', addPoint);
+      removePointButton.removeEventListener('click', removePoint);
+      hideSearchButton.removeEventListener('click', clearSearch);
+      observedSearchInput?.removeEventListener('change', handleSearchInputChange);
+      updateHandle.remove();
+      sketchVM?.destroy();
+      view.ui.remove(searchWidget);
+      searchWidget.destroy();
+      view.destroy();
+    };
+  }, []);
 
   return (
     <>
