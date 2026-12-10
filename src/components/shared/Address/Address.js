@@ -23,9 +23,27 @@ const Address = ({
   inputs,
   unregister,
   allowMapView,
+  mapViewMode = false,
+  mapLocation,
+  onMapViewModeChange = () => {},
+  onMapLocationChange = () => {},
 }) => {
-  const [mapView, setMapView] = useState(false);
+  const [mapView, setMapView] = useState(mapViewMode);
   const [inputValues, setInputValues] = useState([]);
+  const hasAddressError = required && errors.includes(name);
+
+  const toggleMapView = () => {
+    const newMapView = !mapView;
+    setMapView(newMapView);
+    onMapViewModeChange(newMapView);
+  };
+
+  const getStoredValue = (fieldName) =>
+    Array.isArray(defaultValue?.value)
+      ? defaultValue.value.find((value) => value[0] === fieldName)?.[1] || ''
+      : '';
+  const mapPointValue = getStoredValue('mapPoint');
+  const addressValue = getStoredValue('address');
 
   const checkBoxesChangeHandler = () => {
     const findInputs = [...document.querySelectorAll('.mapInput')].map((input) => input.value);
@@ -45,7 +63,13 @@ const Address = ({
   };
 
   return (
-    <div className="wmnds-fe-group">
+    <div className={`wmnds-fe-group ${hasAddressError ? 'wmnds-fe-group--error' : ''}`}>
+      {hasAddressError && (
+        <span className="wmnds-fe-error-message">
+          {errorMsg ||
+            (allowMapView ? 'Enter an address or add a point on the map.' : 'Enter an address.')}
+        </span>
+      )}
       {allowMapView && (
         <>
           <div className="wmnds-col-auto" style={{ marginBottom: 30 }}>
@@ -53,14 +77,15 @@ const Address = ({
               text={mapView ? 'List view' : 'Map view'}
               btnClass="wmnds-btn--secondary"
               iconRight={mapView ? 'general-list' : 'general-location-pin'}
-              onClick={() => setMapView(!mapView)}
+              onClick={toggleMapView}
             />
           </div>
           {mapView && (
             <div>
               <ul>
                 <li>
-                  Find the location by searching for a place or postcode, or using your location.
+                  Find the location by searching for a place or postcode in the West Midlands
+                  Combined Authority area, or using your location.
                 </li>
                 <li>
                   Click on the Add point button. Click on the map where you want the point to
@@ -78,16 +103,18 @@ const Address = ({
 
                     <input
                       className="wmnds-fe-input mapPoint mapInput"
-                      name="postcode"
+                      name="mapPoint"
                       type="text"
+                      defaultValue={mapPointValue}
                       onChangeCapture={checkBoxesChangeHandler}
                       style={{ display: 'none' }}
-                      ref={registerRef(0) ? register : unregister('postcode')}
+                      ref={registerRef(0) ? register : unregister('mapPoint')}
                     />
                     <input
                       className="wmnds-fe-input searchAddress mapInput"
                       name="address"
                       type="text"
+                      defaultValue={addressValue}
                       onChangeCapture={checkBoxesChangeHandler}
                       style={{ display: 'none' }}
                       ref={registerRef(1) ? register : unregister('address')}
@@ -108,7 +135,12 @@ const Address = ({
                   </div>
                 </label>
               </div>
-              <MapView />
+              <MapView
+                initialMapPoint={mapPointValue}
+                initialAddress={addressValue}
+                mapLocation={mapLocation}
+                onMapLocationChange={onMapLocationChange}
+              />
             </div>
           )}
         </>

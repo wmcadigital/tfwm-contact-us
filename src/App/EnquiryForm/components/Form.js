@@ -20,9 +20,41 @@ import { FormDataContext } from '../../../globalState/ContactUsContext';
 
 import Data from '../../ContactUs/newData.json';
 
+const hasValue = (value) => (typeof value === 'string' ? value.trim() !== '' : value != null);
+
+const isAddressMissing = (component, values) => {
+  const requiredInputNames = (component.inputs || [])
+    .filter((input) => input.required)
+    .map((input) => input.name);
+  const addressInputNames =
+    requiredInputNames.length > 0
+      ? requiredInputNames
+      : (component.inputs || []).map((input) => input.name);
+  const hasEnteredAddress =
+    addressInputNames.length > 0 && addressInputNames.every((name) => hasValue(values[name]));
+
+  const hasAddress =
+    component.type === 'Address' && (hasValue(values.address) || hasValue(values[component.name]));
+  const hasMapPoint = component.type === 'Address' && hasValue(values.mapPoint);
+  const hasSelectedAddress = component.type === 'FindAddress' && hasValue(values['find-address']);
+
+  return !(hasAddress || hasMapPoint || hasSelectedAddress || hasEnteredAddress);
+};
+
 const Form = () => {
-  const [{ stepNum, formData, formId, pageType, page, formComponents }, formDispatch] =
-    useContext(FormDataContext);
+  const [
+    {
+      stepNum,
+      formData,
+      formId,
+      pageType,
+      page,
+      formComponents,
+      mapViewModes = {},
+      mapLocations = {},
+    },
+    formDispatch,
+  ] = useContext(FormDataContext);
   const params = window.location.hash.slice(2);
   const formToLoad = formId || params;
   const findComponents = Data.pages.find(
@@ -112,9 +144,22 @@ const Form = () => {
     const entries = Object.entries(values);
 
     const isEmpty = Object.keys(values).length === 0;
-    const errors = entries
+    const satisfiedAddressInputNames = (data.components || []).reduce((names, component) => {
+      if (
+        component.type === 'Address' &&
+        component.required &&
+        (hasValue(values.address) || hasValue(values.mapPoint))
+      ) {
+        (component.inputs || [])
+          .filter((input) => input.required)
+          .forEach((input) => names.add(input.name));
+      }
+      return names;
+    }, new Set());
+    const fieldErrors = entries
       .filter((val) => {
-        if (requiredFields.includes(val[0]) && !val[1]) return true;
+        if (requiredFields.includes(val[0]) && !val[1] && !satisfiedAddressInputNames.has(val[0]))
+          return true;
         if (/email/i.test(val[0]) && val[1] !== '' && !EMAIL_REGEX.test(val[1])) return true;
         if (
           val[0] === 'pass-number' &&
@@ -125,6 +170,15 @@ const Form = () => {
         return false;
       })
       .map((val) => val[0]);
+    const addressErrors = (data.components || [])
+      .filter(
+        (component) =>
+          ['Address', 'FindAddress'].includes(component.type) &&
+          component.required &&
+          isAddressMissing(component, values)
+      )
+      .map((component) => component.name);
+    const errors = [...new Set([...fieldErrors, ...addressErrors])];
 
     setFormError(errors);
 
@@ -286,6 +340,20 @@ const Form = () => {
                     errorMsg={component.errorMsg}
                     required={component.required}
                     allowMapView={component.allowMapView}
+                    mapViewMode={mapViewModes[component.name]}
+                    mapLocation={mapLocations[component.name]}
+                    onMapLocationChange={(location) =>
+                      formDispatch({
+                        type: 'SET-MAP-LOCATION',
+                        payload: { name: component.name, location },
+                      })
+                    }
+                    onMapViewModeChange={(mapView) =>
+                      formDispatch({
+                        type: 'SET-MAP-VIEW',
+                        payload: { name: component.name, mapView },
+                      })
+                    }
                     register={register}
                     errors={formError}
                     inputs={component.inputs}
@@ -384,6 +452,20 @@ const Form = () => {
                     errorMsg={component.errorMsg}
                     required={component.required}
                     allowMapView={component.allowMapView}
+                    mapViewMode={mapViewModes[component.name]}
+                    mapLocation={mapLocations[component.name]}
+                    onMapLocationChange={(location) =>
+                      formDispatch({
+                        type: 'SET-MAP-LOCATION',
+                        payload: { name: component.name, location },
+                      })
+                    }
+                    onMapViewModeChange={(mapView) =>
+                      formDispatch({
+                        type: 'SET-MAP-VIEW',
+                        payload: { name: component.name, mapView },
+                      })
+                    }
                     register={register}
                     errors={formError}
                     inputs={component.inputs}
